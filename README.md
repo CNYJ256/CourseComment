@@ -1,15 +1,15 @@
 # CNYJ的选课
 
-[打开网站](https://curse.cnyj.top/) · [部署记录](https://github.com/CNYJ256/CourseComment/actions/workflows/deploy.yml) · [同步记录](https://github.com/CNYJ256/CourseComment/actions/workflows/sync-yourtj.yml)
+[打开网站](https://course.cnyj.top/) · [部署记录](https://github.com/CNYJ256/CourseComment/actions/workflows/deploy.yml) · [同步记录](https://github.com/CNYJ256/CourseComment/actions/workflows/sync-yourtj.yml)
 
 本站提供同济大学课程评价与全国高校导师评价查询。首页可切换搜索范围，列表支持多关键词、院系筛选与分页。链接保留搜索条件和页码。
 
 | 入口 | 数据来源 |
 | --- | --- |
-| [YourTJ 课程](https://curse.cnyj.top/#/yourtj) | [YourTJ 论坛](https://f.yourtj.de/courses)，每周同步 |
-| [YourTJ 旧站存档](https://curse.cnyj.top/#/yourtj/archive) | 2026-08-09 的旧站备份 |
-| [乌龙茶课程](https://curse.cnyj.top/#/courses) | 乌龙茶社区备份 |
-| [导师评价](https://curse.cnyj.top/#/mentors) | 2024 年导师评价存档 |
+| [YourTJ 课程](https://course.cnyj.top/#/yourtj) | [YourTJ 论坛](https://f.yourtj.de/courses)，每周同步 |
+| [YourTJ 旧站存档](https://course.cnyj.top/#/yourtj/archive) | 2026-08-09 的旧站备份 |
+| [乌龙茶课程](https://course.cnyj.top/#/courses) | 乌龙茶社区备份 |
+| [导师评价](https://course.cnyj.top/#/mentors) | 2024 年导师评价存档 |
 
 新旧 YourTJ 的课程 ID 分属两套系统。旧链接 `#/yourtj/course/:id` 读取历史快照，新链接 `#/yourtj/forum/:id` 使用论坛 ID。旧站部分评价关联多门课程，存档列表的数量和评分按对应详情统计。两个版本不合并计数。
 
