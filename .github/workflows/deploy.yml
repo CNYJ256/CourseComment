@@ -35,6 +35,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Verify deduplicated Pages data before upload
+        run: npm run audit:courses -- --dist
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

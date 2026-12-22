@@ -4,6 +4,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { courses, reviews, publish, sync } from './sync-yourtj.mjs'
+import { mergeCourses } from './merge-courses.mjs'
+import { auditCourses } from './audit-courses.mjs'
 
 const course = {
   id: 1051, name: '示例课程', primaryCode: 'C01', creditX10: 25, teacherName: '示例教师',
@@ -94,6 +96,28 @@ function fixture(t) {
   }
   return { run, read, snapshot, detail, dir }
 }
+
+test('full and incremental snapshots never multiply reviews shared across course codes', async t => {
+  const { run, read, detail } = fixture(t)
+  const other = { ...course, id: 1052, primaryCode: 'C02' }
+  const merged = () => mergeCourses(read('yourtj-index.min').map(row => ({ ...row, ...detail(row.i) })), [])
+  await run([course, other])
+  const initial = merged()
+  assert.deepEqual(auditCourses(initial), { courses: 1, reviews: 2 })
+  assert.equal(initial.items[0].r, 4.5)
+  const changed = [course, { ...other, reviewCount: 3 }]
+  const response = id => id === course.id ? samples : [
+    { ...review, content: '同一 ID 的另一份副本' }, samples[1], { ...review, id: 13, content: '一条新评价', rating: 3 }
+  ]
+  assert.deepEqual(await run(changed, {}, response), [other.id])
+  const updated = merged()
+  assert.deepEqual(auditCourses(updated), { courses: 1, reviews: 3 })
+  assert.equal(updated.items[0].r, 4)
+  assert.deepEqual(await run(changed, {}, response), [])
+  assert.deepEqual(merged(), updated)
+  await run([...changed].reverse(), { full: true }, response)
+  assert.deepEqual(merged(), updated)
+})
 
 test('incremental downloads only new or changed reviews and refreshes course metadata', async t => {
   const { run, read, detail } = fixture(t)

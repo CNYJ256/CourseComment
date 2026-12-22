@@ -18,15 +18,17 @@
   </main>
   <footer class="wrap end">
     <span>© CNYJ的选课</span>
-    <button @click="about.showModal()">数据来源与许可</button>
+    <button v-if="route.path === '/'" @click="about.showModal()">数据来源与许可</button>
     <a href="https://github.com/CNYJ256/CourseComment/issues" target="_blank" rel="noopener noreferrer">问题反馈 ↗</a>
   </footer>
-  <dialog ref="about" aria-labelledby="about-title" @click.self="about.close()">
+  <dialog v-if="route.path === '/'" ref="about" aria-labelledby="about-title" @click.self="about.close()" @close="clearSource">
     <div>
       <h2 id="about-title">数据来源与许可</h2>
       <p>本站为非商业查询工具。课程和导师评价反映作者个人体验，仅供参考。</p>
-      <p>YourTJ 旧站数据为 2026 年 8 月 9 日存档。新站课评来自 <a href="https://f.yourtj.de/courses">YourTJ</a>，按原站公开署名展示。本站整理了字段与排版。根据<a href="https://f.yourtj.de/terms">服务条款</a>，适用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>，请署名、标明修改、非商业使用并以相同许可分享改编内容。</p>
-      <p>乌龙茶课程来自旧社区备份，导师评价来自 2024 年存档。数据库许可见 <a href="https://github.com/CNYJ256/CourseComment/blob/main/LICENSE-DATA">LICENSE-DATA</a>。</p>
+      <p>课程评价来自 <a href="https://f.yourtj.de/courses">YourTJ</a> 和乌龙茶社区备份。本站合并了同一教师的同名课程，去除重复评价，整理了字段与排版，省略了正文中的来源站名和链接。</p>
+      <p v-if="source"><a :href="'https://f.yourtj.de/courses/' + source">查看这条评价的原课程页面 ↗</a></p>
+      <p>论坛评价保留公开署名。根据<a href="https://f.yourtj.de/terms">服务条款</a>，适用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>，请署名、标明修改、非商业使用并以相同许可分享改编内容。</p>
+      <p>导师评价来自 2024 年存档。数据库许可见 <a href="https://github.com/CNYJ256/CourseComment/blob/main/LICENSE-DATA">LICENSE-DATA</a>。</p>
       <p>标题字体为 <a href="https://github.com/TakWolf/fusion-pixel-font">缝合像素字体</a>（SIL OFL 1.1）。</p>
       <button class="press" @click="about.close()">关闭</button>
     </div>
@@ -34,11 +36,19 @@
 </template>
 
 <script setup>
-import { computed, ref, watchEffect } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, ref, watchEffect, watchPostEffect } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { catalog } from './catalog'
 const route = useRoute()
+const router = useRouter()
 const about = ref()
+const source = computed(() => /^\d+$/.test(route.query.source) ? route.query.source : null)
+watchPostEffect(() => {
+  if (source.value) about.value?.showModal()
+})
+function clearSource() {
+  if (source.value && route.path === '/') router.replace({ query: { ...route.query, source: undefined } })
+}
 const active = computed(() => catalog.find(c => route.path.startsWith(c.path.replace(/s$/, ''))))
 watchEffect(() => { document.title = (active.value ? active.value.label + ' · ' : '') + 'CNYJ的选课' })
 </script>

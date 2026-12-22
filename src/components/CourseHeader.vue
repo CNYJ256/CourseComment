@@ -23,6 +23,13 @@
       <template v-if="course.cr != null">{{ course.cr }} 学分</template>
     </p>
 
+    <p v-if="course.otherCodes?.length" class="text-xs text-gray-400 mb-3">
+      其他课号：{{ course.otherCodes.join('、') }}
+    </p>
+    <p v-if="course.se.length" class="text-xs text-gray-400 mb-3">
+      开课学期：{{ course.se.join('、') }}
+    </p>
+
     <!-- Row 4: Category tags -->
     <div v-if="course.g && course.g.length" class="flex flex-wrap gap-1.5 mb-4">
       <span
@@ -37,12 +44,13 @@
     <!-- Row 5: Statistics -->
     <div
       v-if="reviewsCount > 0"
-      class="bg-gray-50 border border-gray-200 rounded-xl p-4 grid grid-cols-3 gap-4"
+      class="bg-gray-50 border border-gray-200 rounded-xl p-4 grid gap-4"
+      :class="scoreDist.length ? 'grid-cols-3' : 'grid-cols-2'"
     >
       <!-- Avg rating -->
       <div>
         <p class="text-xs text-gray-500 mb-1">平均评分</p>
-        <StarRating :rating="avgRating" />
+        <StarRating :rating="course.r" />
       </div>
 
       <!-- Review count -->
@@ -52,7 +60,7 @@
       </div>
 
       <!-- Score distribution -->
-      <div>
+      <div v-if="scoreDist.length">
         <p class="text-xs text-gray-500 mb-1">成绩分布</p>
         <p class="text-sm text-gray-700 leading-relaxed">
           <template v-for="(item, idx) in scoreDist" :key="item.label">
@@ -97,16 +105,9 @@ const reviewsCount = computed(() => {
   return (props.course.rv && props.course.rv.length) || 0
 })
 
-const avgRating = computed(() => {
-  const rv = props.course.rv
-  if (!rv || rv.length === 0) return 0
-  const sum = rv.reduce((acc, r) => acc + (r.r || 0), 0)
-  return sum / rv.length
-})
-
 const scoreDist = computed(() => {
   const rv = props.course.rv
-  if (!rv || rv.length === 0) return []
+  if (!rv.some(r => r.s)) return []
 
   const counts = { '优': 0, '良': 0, '中': 0, '及格': 0, '不及格': 0, '未知': 0 }
   const known = new Set(['优', '良', '中', '及格', '不及格'])

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "test": "node --test",
+    "audit:courses": "node scripts/audit-courses.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "build:data": "node scripts/build-mentor-data.js && node scripts/build-data.js",

@@ -6,10 +6,9 @@
           <path fill="#fff" d="M9 7h5v7h7v5h-7v7H9v-7H2v-5h7zM26 0h3v5h5v3h-5v5h-3V8h-5V5h5zM25 23h3v3h3v3h-3v3h-3v-3h-3v-3h3z"/>
           <path fill="#ffd24b" d="M10 9h3v6h6v3h-6v6h-3v-6H4v-3h6z"/>
         </svg></h1>
-        <p>查课程，找导师，看看同学们怎么说。</p>
         <form role="search" @submit.prevent="search">
           <select v-model="selected" aria-label="搜索范围">
-            <option v-for="(item,i) in catalog" :key="item.path" :value="i">{{ ['YourTJ', '乌龙茶', '导师'][i] }}</option>
+            <option v-for="(item,i) in catalog" :key="item.path" :value="i">{{ item.label.slice(0, 2) }}</option>
           </select>
           <input v-model="query" :aria-label="placeholder" :placeholder="placeholder" type="search"
             @input="prepareSearch(catalog[selected], $event.target.value)" />
@@ -50,7 +49,7 @@ const totals = __TOTALS__
 const format = n => n.toLocaleString('zh-CN')
 const selected = ref(0)
 const query = ref('')
-const placeholder = computed(() => selected.value === 2 ? '搜导师、学校或院系' : '搜课程名、教师或代码')
+const placeholder = computed(() => catalog[selected.value].path === '/mentors' ? '搜导师、学校或院系' : '课名、教师或课号')
 const router = useRouter()
 function search() {
   router.push({ path: catalog[selected.value].path, query: { q: query.value.trim() || undefined } })

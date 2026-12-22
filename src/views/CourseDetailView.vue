@@ -1,7 +1,7 @@
 <template>
   <div class="max-w-3xl mx-auto px-4 py-6">
     <!-- Loading state -->
-    <div v-if="loading">
+    <div v-if="loading || course?.redirect">
       <EmptyState type="loading" />
     </div>
 
@@ -20,11 +20,11 @@
       <CourseHeader :course="course" @back="router.push({ name: 'home', query: route.query })" />
 
       <!-- Reviews section -->
-      <div v-if="sortedReviews.length > 0" class="mt-8">
+      <div v-if="course.rv.length > 0" class="mt-8">
         <h2 class="text-lg font-semibold text-gray-900 mb-4">
-          评价 ({{ sortedReviews.length }})
+          评价 ({{ course.rv.length }})
         </h2>
-        <ReviewList :reviews="sortedReviews" v-slot="{ review }">
+        <ReviewList :reviews="course.rv" v-slot="{ review }">
           <ReviewCard :review="review" />
         </ReviewList>
       </div>
@@ -39,7 +39,7 @@
 <script setup>
 import { useDetail } from '../useDetail'
 import ReviewList from '../components/ReviewList.vue'
-import { computed } from 'vue'
+import { watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CourseHeader from '../components/CourseHeader.vue'
 import ReviewCard from '../components/ReviewCard.vue'
@@ -50,13 +50,7 @@ const router = useRouter()
 
 const { item: course, loading, fetchError } = useDetail(route)
 
-const sortedReviews = computed(() => {
-  const rv = course.value?.rv
-  if (!rv || rv.length === 0) return []
-  return [...rv].sort((a, b) => {
-    if (a.ca < b.ca) return 1
-    if (a.ca > b.ca) return -1
-    return 0
-  })
+watch(course, item => {
+  if (item?.redirect) router.replace({ name: 'course-detail', params: { id: item.redirect }, query: route.query })
 })
 </script>

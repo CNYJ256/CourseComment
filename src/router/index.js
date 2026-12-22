@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { preloadRoute } from '../data'
+import { forumOffset } from '../catalog'
 import NavHomeView from '../views/NavHomeView.vue'
 const CatalogView = () => import('../views/CatalogView.vue')
 
@@ -31,27 +32,13 @@ const routes = [
     meta: { section: '/mentors' },
     component: () => import('../views/MentorDetailView.vue'),
   },
+  // Bookmarks only. Retired snapshot IDs do not identify current courses.
+  { path: '/yourtj', redirect: '/courses' },
+  { path: '/yourtj/archive', redirect: '/courses' },
+  { path: '/yourtj/course/:id', redirect: '/courses' },
   {
-    path: '/yourtj',
-    name: 'yourtj-list',
-    component: CatalogView,
-  },
-  {
-    path: '/yourtj/archive',
-    name: 'yourtj-archive',
-    component: CatalogView,
-  },
-  {
-    path: '/yourtj/course/:id',
-    name: 'yourtj-legacy',
-    meta: { section: '/yourtj/archive' },
-    component: () => import('../views/YourTJDetailView.vue'),
-  },
-  {
-    path: '/yourtj/forum/:id',
-    name: 'yourtj-detail',
-    meta: { section: '/yourtj' },
-    component: () => import('../views/YourTJDetailView.vue'),
+    path: '/yourtj/forum/:id(\\d+)',
+    redirect: to => '/course/' + (forumOffset + Number(to.params.id)),
   },
   {
     path: '/:pathMatch(.*)*',

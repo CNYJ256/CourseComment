@@ -51,8 +51,7 @@ nav a.router-link-exact-active::after, nav a.selected::after {
   filter: drop-shadow(3px 0 white) drop-shadow(-3px 0 white) drop-shadow(0 -3px white) drop-shadow(0 4px white) drop-shadow(3px 4px #8782bd);
 }
 .hero h1 svg { width: .76em; margin-left: .17em; shape-rendering: crispEdges; filter: none }
-.hero-copy > p { font-size: clamp(17px, 1.45vw, 22px); font-weight: 600; margin: 19px 0 26px; letter-spacing: .06em }
-.hero form { background: #fff; border-radius: 10px; height: 62px; border: 3px solid var(--ink); box-shadow: 4px 5px var(--ink); overflow: hidden }
+.hero form { margin-top: 32px; background: #fff; border-radius: 10px; height: 62px; border: 3px solid var(--ink); box-shadow: 4px 5px var(--ink); overflow: hidden }
 .hero form:focus-within { box-shadow: 4px 5px var(--ink), 0 0 0 4px #fff9 }
 .hero input, .hero select { background: white; border: 0; min-width: 0; font-size: 16px; height: 100%; padding-inline: 17px; color: var(--ink) }
 .hero input { flex: 1; width: 0; outline: none }
@@ -71,9 +70,8 @@ nav a.router-link-exact-active::after, nav a.selected::after {
 .section-title svg:first-child { width: 28px }
 .section-title i { height: 2px; flex: 1; margin: 0 10px; background: repeating-linear-gradient(90deg,#c1bcd3 0 5px,transparent 5px 11px) }
 .section-title h2, .tile h3, dialog h2, .inner h1 { font: 28px/1.3 var(--pixel); -webkit-text-stroke: .8px }
-.tiles { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 26px }
+.tiles { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 26px }
 .book { --wash: #e5f5ff; --edge: #9ecbef }
-.tea { --wash: #ffedf1; --edge: #ffadc4 }
 .cap { --wash: #f0ebff; --edge: #c3b2f6 }
 .tile {
   display: flex; flex-direction: column;
@@ -136,7 +134,6 @@ dialog a, .prose a { color: #4b49a6; text-decoration: underline }
   .hero .wrap { min-height: 300px }
   .hero-copy { width: 100%; padding: 0 0 18px; align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end }
   .hero h1 { font-size: clamp(37px,7.5vw,54px); filter: drop-shadow(2px 0 white) drop-shadow(-2px 0 white) drop-shadow(0 -2px white) drop-shadow(0 2px white) drop-shadow(2px 3px #8884b9) }
-  .hero-copy > p { font-size: 15px; line-height: 1.7; width: 51%; max-width: 185px; margin: 15px 0 0; text-shadow: 1px 1px 0 #fff9; text-wrap: balance }
   .hero form { margin-top: 60px; height: 50px; box-shadow: 3px 3px; border-radius: 7px }
   .hero select { width: 86px; background-position: right 8px center }
   .hero button { padding-inline: 13px }
@@ -155,7 +152,6 @@ dialog a, .prose a { color: #4b49a6; text-decoration: underline }
   .hero { background-image: url('/images/campus-mobile.webp'); background-position: 76% center }
   .hero .wrap { min-height: 272px }
   .hero-copy { justify-content: space-between; padding-top: 50px }
-  .hero-copy > p { margin-top: 14px; margin-bottom: auto; font-size: 14px; width: 49% }
   .hero form { margin-top: 20px }
   .hero h1 svg { display: none }
   .tile-top { padding: 15px 9px; gap: 8px }
@@ -175,15 +171,6 @@ dialog a, .prose a { color: #4b49a6; text-decoration: underline }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
 
-.versions { display: flex; gap: 12px; align-items: center; margin: -8px 0 18px; font-size: 14px }
-.versions a { padding: 5px 10px; border: 2px solid transparent; border-radius: 5px }
-.versions .router-link-active { border-color: var(--ink); background: #ffdaea; font-weight: bold }
-.versions span { margin-left: auto; font-size: 12px; color: var(--muted) }
-@media (max-width: 480px) {
-  .versions { gap: 4px; font-size: 13px }
-  .versions a { padding: 4px 6px }
-  .versions span { font-size: 11px }
-}
 .list { padding-block: 36px 56px }
 .list-title, .tools, .tools label, .list-meta, .rating-line, .pagination, .badges {
   display: flex;
@@ -194,7 +181,7 @@ dialog a, .prose a { color: #4b49a6; text-decoration: underline }
 .list-title svg { width: 54px }
 .list-title h1 { font-size: 36px }
 .list-title > :last-child { margin-left: auto; font-size: 14px; color: var(--muted) }
-.list-title a:hover, .list-meta button:hover { text-decoration: underline }
+.list-meta button:hover { text-decoration: underline }
 .tools {
   padding: 18px; border: 2px solid var(--ink); box-shadow: 3px 3px var(--ink);
   background: #e5f5ff; border-radius: 10px; gap: 18px;
@@ -243,16 +230,7 @@ dialog a, .prose a { color: #4b49a6; text-decoration: underline }
   .tools label { flex: 1; min-width: 0 }
 }
 @media (max-width: 680px) {
-  .versions { display: flex; gap: 12px; align-items: center; margin: -8px 0 18px; font-size: 14px }
-.versions a { padding: 5px 10px; border: 2px solid transparent; border-radius: 5px }
-.versions .router-link-active { border-color: var(--ink); background: #ffdaea; font-weight: bold }
-.versions span { margin-left: auto; font-size: 12px; color: var(--muted) }
-@media (max-width: 480px) {
-  .versions { gap: 4px; font-size: 13px }
-  .versions a { padding: 4px 6px }
-  .versions span { font-size: 11px }
-}
-.list { padding-block: 18px 32px }
+  .list { padding-block: 18px 32px }
   .list-title { gap: 6px; margin-bottom: 16px }
   .list-title h1 { font-size: 25px }
   .list-title svg { width: 40px }

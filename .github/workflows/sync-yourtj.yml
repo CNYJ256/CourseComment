@@ -51,6 +51,10 @@ jobs:
           else
             npm run sync:yourtj
           fi
+      - name: Verify merged counts before committing the source snapshot
+        if: ${{ !inputs.check_only }}
+        run: |
+          npm run audit:courses
           node --test scripts/catalog.test.mjs
       - name: Commit validated snapshot
         id: commit

@@ -2,20 +2,14 @@
   <div class="wrap list">
     <div class="list-title">
       <Pixel :name="section.icon" />
-      <h1>{{ legacy ? 'YourTJ 存档' : section.label }}</h1>
-      <a v-if="isForum" href="https://f.yourtj.de/courses" target="_blank" rel="noopener noreferrer">访问 YourTJ ↗</a>
-      <span v-else>{{ isMentor ? '2024 年存档' : '旧社区存档' }}</span>
-    </div>
-    <div v-if="isForum" class="versions">
-      <RouterLink to="/yourtj">新版课程</RouterLink>
-      <RouterLink to="/yourtj/archive">旧站存档</RouterLink>
-      <span v-if="legacy">2026-08-09</span>
+      <h1>{{ section.label }}</h1>
+      <span v-if="isMentor">2024 年存档</span>
       <span v-else-if="snapshot">更新于 {{ snapshot }}</span>
     </div>
     <div class="tools">
-      <SearchBar :model-value="query" :placeholder="isMentor ? '搜索导师姓名、学校、院系' : '搜索课程名、教师、课程代码'"
+      <SearchBar :model-value="query" :placeholder="isMentor ? '搜索导师姓名、学校、院系' : '搜索课程名、简称、教师、课号'"
         @typing="prepareSearch(section, $event)" @update:model-value="update('q', $event)" />
-      <label v-if="!isForum">
+      <label>
         {{ isMentor ? '学校' : '分类' }}
         <select :value="category" @change="update(key, $event.target.value)">
           <option value="">全部</option>
@@ -77,14 +71,12 @@ import Pixel from '../components/Pixel.vue'
 
 const router = useRouter()
 const route = useRoute()
-const legacy = route.name === 'yourtj-archive'
 const section = getSection(route.path)
 const count = sectionCount(section)
 const snapshot = __SNAPSHOT_DATE__
-const isForum = legacy || section.path === '/yourtj'
 const isMentor = section.path === '/mentors'
 const key = isMentor ? 's' : 'g'
-const detail = legacy ? 'yourtj-legacy' : isMentor ? 'mentor-detail' : isForum ? 'yourtj-detail' : 'course-detail'
+const detail = isMentor ? 'mentor-detail' : 'course-detail'
 const rows = shallowRef([])
 const options = shallowRef({})
 const loading = ref(true)

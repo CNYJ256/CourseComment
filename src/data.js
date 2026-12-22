@@ -1,7 +1,6 @@
 import { startSearchWorker } from './searchClient.js'
-import { archive, catalog, detailFile, listFile, pageSize } from './catalog.js'
+import { catalog, detailFile, listFile, pageSize } from './catalog.js'
 
-const sections = [...catalog, archive]
 const cache = new Map()
 
 // Share in-flight requests with the router and keep recent pages for back navigation.
@@ -26,7 +25,7 @@ export function json(file) {
 
 export function listRequest(section, query, count) {
   const term = String(query.q || '').trim()
-  const category = section.path === '/mentors' ? query.s : section.path === '/courses' ? query.g : ''
+  const category = section.path === '/mentors' ? query.s : query.g
   const department = query.d
   const search = Boolean(term || category || department)
   const page = Math.min(Math.ceil(count / pageSize), Math.max(1, Math.trunc(query.page) || 1))
@@ -35,11 +34,11 @@ export function listRequest(section, query, count) {
 }
 
 export function getSection(path) {
-  return sections.find(s => s.path === path.toLowerCase().replace(/\/$/, ''))
+  return catalog.find(s => s.path === path.toLowerCase().replace(/\/$/, ''))
 }
 
 export function sectionCount(section) {
-  return __TOTALS__[sections.indexOf(section)].count
+  return __TOTALS__[catalog.indexOf(section)].count
 }
 
 export function detailPath(route) {

@@ -188,7 +188,9 @@ export function publish(items, details, dir = target, date = today(), lastFull =
   } finally {
     rmSync(stage, { recursive: true, force: true })
   }
-  console.log('Published', index.length, 'courses and', count(index), 'reviews')
+  // Keep per-ID API counts intact for the next incremental comparison. Only
+  // the merged catalog can supply the totals shown on the site.
+  console.log('Saved raw snapshot:', index.length, 'course records and', count(index), 'review references')
 }
 
 export async function sync({ get = request, dir = target, full = false, scheduled = false, date = today(), cache } = {}) {
