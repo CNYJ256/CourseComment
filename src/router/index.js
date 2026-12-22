@@ -1,6 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import NavHomeView from '../views/NavHomeView.vue'
-import HomeView from '../views/HomeView.vue'
+const CatalogView = () => import('../views/CatalogView.vue')
 
 const routes = [
   {
@@ -11,7 +11,7 @@ const routes = [
   {
     path: '/courses',
     name: 'home',
-    component: HomeView,
+    component: CatalogView,
   },
   {
     path: '/course/:id',
@@ -21,7 +21,7 @@ const routes = [
   {
     path: '/mentors',
     name: 'mentor-list',
-    component: () => import('../views/MentorListView.vue'),
+    component: CatalogView,
   },
   {
     path: '/mentor/:id',
@@ -31,10 +31,20 @@ const routes = [
   {
     path: '/yourtj',
     name: 'yourtj-list',
-    component: () => import('../views/YourTJListView.vue'),
+    component: CatalogView,
+  },
+  {
+    path: '/yourtj/archive',
+    name: 'yourtj-archive',
+    component: CatalogView,
   },
   {
     path: '/yourtj/course/:id',
+    name: 'yourtj-legacy',
+    component: () => import('../views/YourTJDetailView.vue'),
+  },
+  {
+    path: '/yourtj/forum/:id',
     name: 'yourtj-detail',
     component: () => import('../views/YourTJDetailView.vue'),
   },
@@ -48,6 +58,7 @@ const routes = [
 const router = createRouter({
   history: createWebHashHistory(),
   routes,
+  scrollBehavior(to, from, saved) { return saved || (to.path === from.path ? false : { top: 0 }) },
 })
 
 export default router

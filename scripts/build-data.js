@@ -24,7 +24,7 @@ for (const c of courses) {
 
 // --- Output 1: courses-index.min.json ---
 // Fields: i=id, n=name, t=teacher, d=department, o=code, g=categories, r=ratingAvg, c=ratingCount
-const indexData = courses.map(c => {
+const indexData = [...courseMap.values()].map(c => {
   const entry = {
     i: c.id,
     n: c.name,

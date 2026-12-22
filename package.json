@@ -1,11 +1,12 @@
 {
-  "name": "oolong-tea",
+  "name": "cnyj-courses",
   "private": true,
   "version": "0.0.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run build:data && vite build",
+    "test": "node --test",
+    "build": "vite build",
     "preview": "vite preview",
     "build:data": "node scripts/build-mentor-data.js && node scripts/build-data.js",
     "sync:yourtj": "node scripts/sync-yourtj.mjs"

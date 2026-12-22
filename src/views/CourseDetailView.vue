@@ -17,7 +17,7 @@
 
     <!-- Course found -->
     <div v-else>
-      <CourseHeader :course="course" @back="router.back()" />
+      <CourseHeader :course="course" @back="router.push({ name: 'home', query: route.query })" />
 
       <!-- Reviews section -->
       <div v-if="sortedReviews.length > 0" class="mt-8">
@@ -41,6 +41,7 @@
 </template>
 
 <script setup>
+import { detailFile } from '../catalog'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CourseHeader from '../components/CourseHeader.vue'
@@ -51,7 +52,6 @@ const route = useRoute()
 const router = useRouter()
 
 const courseId = computed(() => Number(route.params.id))
-const bucket = computed(() => Math.floor(courseId.value / 1000))
 
 const loading = ref(true)
 const fetchError = ref(false)
@@ -64,7 +64,7 @@ onMounted(async () => {
       return
     }
 
-    const res = await fetch(`${import.meta.env.BASE_URL}data/course-detail/${bucket.value}.json`)
+    const res = await fetch(`${import.meta.env.BASE_URL}data/${detailFile('/courses', courseId.value)}`)
     if (!res.ok) {
       fetchError.value = true
       return

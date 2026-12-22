@@ -20,7 +20,7 @@
       <!-- Back button -->
       <button
         class="text-sm text-blue-600 hover:text-blue-800 transition-colors mb-4"
-        @click="router.push({ name: 'mentor-list' })"
+        @click="router.push({ name: 'mentor-list', query: route.query })"
       >
         ← 返回
       </button>
@@ -78,7 +78,7 @@
             </div>
             <div
               class="text-sm text-gray-700 leading-relaxed"
-              v-html="review.c"
+              v-html="DOMPurify.sanitize(review.c, { ALLOWED_TAGS: ['br', 'p', 'strong', 'em'] })"
             ></div>
           </div>
         </div>
@@ -92,6 +92,8 @@
 </template>
 
 <script setup>
+import { detailFile } from '../catalog'
+import DOMPurify from 'dompurify'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import StarRating from '../components/StarRating.vue'
@@ -101,7 +103,6 @@ const route = useRoute()
 const router = useRouter()
 
 const mentorId = computed(() => Number(route.params.id))
-const bucket = computed(() => Math.floor(mentorId.value / 1000))
 
 const loading = ref(true)
 const fetchError = ref(false)
@@ -114,7 +115,7 @@ onMounted(async () => {
       return
     }
 
-    const res = await fetch(`${import.meta.env.BASE_URL}data/mentor-detail/${bucket.value}.json`)
+    const res = await fetch(`${import.meta.env.BASE_URL}data/${detailFile('/mentors', mentorId.value)}`)
     if (!res.ok) {
       fetchError.value = true
       return

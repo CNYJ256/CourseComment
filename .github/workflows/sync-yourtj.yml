@@ -2,38 +2,63 @@ name: Sync YourTJ Data
 
 on:
   schedule:
-    - cron: '0 0 * * 0'
+    - cron: '17 0 * * 0'
   workflow_dispatch:
-
-permissions:
-  contents: write
+    inputs:
+      check_only:
+        description: Check the live course and review APIs without publishing
+        type: boolean
+        default: false
 
 concurrency:
   group: sync-yourtj
   cancel-in-progress: false
 
+permissions: {}
+
 jobs:
   sync:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
         with:
-          node-version: '20'
-
-      - run: node scripts/sync-yourtj.mjs
-
-      - name: Check for changes
-        id: diff
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node --test scripts/sync-yourtj.test.mjs
+      - name: Check upstream
+        if: inputs.check_only
+        run: node scripts/sync-yourtj.mjs --check
+      - name: Sync courses and reviews
+        if: ${{ !inputs.check_only }}
         run: |
-          git diff --quiet || echo "changed=true" >> $GITHUB_OUTPUT
-
-      - name: Commit and push
-        if: steps.diff.outputs.changed == 'true'
+          npm run sync:yourtj
+          node --test scripts/catalog.test.mjs
+      - name: Commit validated snapshot
+        id: commit
+        if: ${{ !inputs.check_only }}
         run: |
+          git add -A -- public/data/yourtj/
+          if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/yourtj/
           git commit -m "chore: sync YourTJ data"
-          git push
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: sync
+    if: needs.sync.outputs.changed == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml

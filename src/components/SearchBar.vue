@@ -21,7 +21,7 @@
       :value="localValue"
       @input="onInput"
       type="text"
-      :placeholder="placeholder"
+      :placeholder="placeholder" :aria-label="placeholder"
       class="w-full pl-10 pr-10 py-2.5 border border-gray-300 rounded-lg text-sm
              focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
              placeholder-gray-400 transition-shadow"
@@ -53,7 +53,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, onUnmounted } from 'vue'
 
 const props = defineProps({
   modelValue: {
@@ -71,6 +71,7 @@ const emit = defineEmits(['update:modelValue'])
 const localValue = ref(props.modelValue)
 
 let debounceTimer = null
+onUnmounted(() => clearTimeout(debounceTimer))
 
 watch(
   () => props.modelValue,

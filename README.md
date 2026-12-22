@@ -1,54 +1,47 @@
-# 乌龙茶选课社区
+# CNYJ的选课
 
-同济大学课程评价与导师评价社区，基于「乌龙茶」选课社区数据构建的静态站点。
-![icon](icon.png)
-## 功能
+[打开网站](https://curse.cnyj.top/) · [部署记录](https://github.com/CNYJ256/CourseComment/actions/workflows/deploy.yml) · [同步记录](https://github.com/CNYJ256/CourseComment/actions/workflows/sync-yourtj.yml)
 
-| 模块 | 路径 | 说明 |
-|------|------|------|
-| 课程评价 | `/courses` | 搜索课程、查看评价与成绩分布 |
-| 导师评价 | `/mentors` | 搜索导师、查看导师评价 |
-| YourTJ | `/yourtj` | YourTJ 公开课程评价数据镜像 |
+本站提供同济大学课程评价与全国高校导师评价查询。首页可切换搜索范围，列表支持多关键词、院系筛选与分页。链接保留搜索条件和页码。
 
-- 🔍 **模糊搜索** — 按名称、教师、代码、院系搜索
-- 📊 **可信度排序** — 基于 `评分 × ln(评价数+1)` 排序，避免少量高分霸榜
-- 📝 **评价浏览** — 课程详情、成绩分布、真实评价
-- 🔗 **可分享** — 搜索条件保存在 URL 中，可直接复制分享
-- 📱 **移动端适配**
+| 入口 | 数据来源 |
+| --- | --- |
+| [YourTJ 课程](https://curse.cnyj.top/#/yourtj) | [YourTJ 论坛](https://f.yourtj.de/courses)，每周同步 |
+| [YourTJ 旧站存档](https://curse.cnyj.top/#/yourtj/archive) | 2026-08-09 的旧站备份 |
+| [乌龙茶课程](https://curse.cnyj.top/#/courses) | 乌龙茶社区备份 |
+| [导师评价](https://curse.cnyj.top/#/mentors) | 2024 年导师评价存档 |
 
-## 技术栈
-
-Vite + Vue 3 + Vue Router + Fuse.js + Tailwind CSS  
-GitHub Actions → GitHub Pages 自动部署
-
-## 数据
-
-| 数据集 | 条目数 | 来源 |
-|--------|--------|------|
-| 课程评价 | 8,451 课程 · 7,323 评价 | 乌龙茶社区备份 |
-| 导师评价 | 15,109 导师 · 28,282 评价 | 2024 导师评价数据 |
-| YourTJ | ~9,271 课程 | [YourTJ](https://jcourse.yourtj.de) 公开 API |
-
-## 数据来源：
-- 乌龙茶社区备份数据
-- [YourTJ](https://jcourse.yourtj.de) 公开课程评价数据。本站仅做静态索引与展示。
+新旧 YourTJ 的课程 ID 分属两套系统。旧链接 `#/yourtj/course/:id` 读取历史快照，新链接 `#/yourtj/forum/:id` 使用论坛 ID。旧站部分评价关联多门课程，存档列表的数量和评分按对应详情统计。两个版本不合并计数。
 
 ## 本地开发
 
-```bash
-npm install
-npm run dev            # 开发服务器（需先有 public/data/）
-npm run build:data     # 课程 + 导师数据预处理
-npm run sync:yourtj    # YourTJ 数据同步
-npm run build          # 完整构建
+使用 Node.js 24 和 npm。仓库带有可直接使用的静态数据，无需下载原始数据。
+
+```sh
+npm ci
+npm run dev
+npm test
+npm run build
+npm run preview
 ```
 
-## 自动同步
+`npm run build:data` 仅用于从仓库外的原始备份重新生成乌龙茶和导师数据，常规构建无需运行。
 
-- **deploy.yml**：push 到 main 时构建并部署到 GitHub Pages
-- **sync-yourtj.yml**：每周日自动同步 YourTJ 数据，有变更时自动提交
+## 按需加载
 
-## 许可证
+首页使用构建时的统计摘要。默认浏览每页 24 条，每个静态分片覆盖 4 页。首次搜索或筛选时才加载当前资料库的完整索引和 Fuse.js，正文按每 50 个 ID 一组读取。源数据保留原路径，Vite 在开发和构建时生成 `data/parts/` 分片。更新静态数据后请重启开发服务器或重新构建。
 
-- **代码**：[GNU AGPL-3.0](LICENSE-CODE)
-- **数据**：[ODbL-1.0](LICENSE-DATA)（Open Database License）
+## 同步与部署
+
+- 推送到 main 后，deploy.yml 运行测试、构建并发布到 GitHub Pages。也可以手动触发部署。
+- sync-yourtj.yml 在每周日北京时间 08:17 运行。同步通过后只提交 `public/data/yourtj/`，再调用部署工作流读取最新 main。工作流不依赖机器人提交触发第二次 push 事件。
+- 手动运行同步时可勾选 `check_only`，只验证课程列表和一门课程的评价，不写入文件、不发布。对应的本地命令为 `node scripts/sync-yourtj.mjs --check`。
+- 完整同步使用 `npm run sync:yourtj`。仅限获站方授权的维护者运行，其他部署应先取得许可。页面访问者只读取仓库静态文件。
+- 同步按页获取课程，仅为有评价的课程读取评价游标。请求间隔至少 525 毫秒，遇到限流遵守 Retry-After。分页缺失、重复 ID、数量异常或校验失败时，保留上次成功快照。无需 API 密钥。
+- 仅在本地续传同一次中断的任务时，可设置 `YOURTJ_RESUME_DIR` 指向该次任务独用的仓库外缓存目录。新一轮同步请使用全新目录或不设置该变量。
+
+## 许可与来源
+
+- 项目代码见 [LICENSE-CODE](LICENSE-CODE)，数据库见 [LICENSE-DATA](LICENSE-DATA)。
+- 新站课评的作者署名、来源链接与许可显示在各条评价下。根据 [YourTJ 服务条款](https://f.yourtj.de/terms)，新站课评使用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。本站转换了字段与排版，保留公开昵称或匿名标识。不得将新站课评用于商业目的。
+- 标题使用 [缝合像素字体](https://github.com/TakWolf/fusion-pixel-font) 的标题字符子集，附带 [SIL OFL 1.1](public/fonts/OFL.txt) 及上游许可。首页校园插画为本项目生成。

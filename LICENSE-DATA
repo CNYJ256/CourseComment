@@ -1,7 +1,20 @@
 ## Open Data Commons Open Database License (ODbL) v1.0
 
-The data files in this repository (under `public/data/`) are licensed under the
-Open Database License (ODbL) v1.0.
+The database structure and compilation under `public/data/` are made available
+under ODbL 1.0 to the extent of the rights held by the maintainers.
+Individual contributions retain their applicable licenses.
+
+### YourTJ Forum reviews
+
+The review content under `public/data/yourtj/yourtj-detail/` comes from
+https://f.yourtj.de/courses and is subject to CC BY-NC-SA 4.0 under
+https://f.yourtj.de/terms. The database license does not replace this license.
+Use the published author label (`by`) and course URL
+(`https://f.yourtj.de/courses/{courseId}`) for attribution. The mirror has
+reformatted fields and layout. Credit authors, link the license, indicate
+changes, use only for noncommercial purposes, and share adaptations alike.
+
+https://creativecommons.org/licenses/by-nc-sa/4.0/
 
 ### Summary (human-readable, not a substitute for the license)
 
