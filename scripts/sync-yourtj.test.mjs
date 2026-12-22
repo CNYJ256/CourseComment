@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { courses, reviews, publish } from './sync-yourtj.mjs'
+import { courses, reviews, publish, sync } from './sync-yourtj.mjs'
 
 const course = {
   id: 1051, name: '示例课程', primaryCode: 'C01', creditX10: 25, teacherName: '示例教师',
@@ -71,4 +71,91 @@ test('publishes consistent buckets, preserves old snapshot on failure', async t 
   assert.deepEqual(read('yourtj-index.min'), index)
   publish([course, { ...empty, name: '新名称' }], data, dir)
   assert.equal(read('yourtj-detail/0')['1'].n, '新名称')
+})
+
+function fixture(t) {
+  const parent = mkdtempSync(join(tmpdir(), 'yourtj-sync-'))
+  t.after(() => rmSync(parent, { recursive: true, force: true }))
+  const dir = join(parent, 'yourtj')
+  const read = name => JSON.parse(readFileSync(join(dir, name + '.json'), 'utf8'))
+  const snapshot = () => read('snapshot')
+  const detail = id => read('yourtj-detail/' + Math.floor(id / 1000))[id]
+  async function run(items, options = {}, response = () => samples) {
+    const fetched = []
+    const get = path => {
+      if (path === '?page=1&size=50') return { page: 1, total: items.length, list: items, hasNext: false }
+      const id = Number(path.match(/^\/(\d+)\/reviews\?pageSize=50$/)[1])
+      fetched.push(id)
+      const list = response(id)
+      return { total: list.length, list }
+    }
+    await sync({ dir, get, date: '2026-12-06', ...options })
+    return fetched.sort((a, b) => a - b)
+  }
+  return { run, read, snapshot, detail, dir }
+}
+
+test('incremental downloads only new or changed reviews and refreshes course metadata', async t => {
+  const { run, read, detail } = fixture(t)
+  const items = Array.from({ length: 12 }, (_, i) => ({ ...course, id: 100 + i }))
+  assert.deepEqual(await run(items), items.map(c => c.id))
+  const next = items.slice(0, -1)
+  next[0] = { ...next[0], teacherName: '新教师', recentTerms: ['新学期'] }
+  next[1] = { ...next[1], reviewCount: 3 }
+  next[2] = { ...next[2], ratingAvg: 4.51 }
+  next[3] = { ...next[3], reviewCount: 0, ratingAvg: null }
+  next.push(course, empty)
+  const fetched = await run(next, { date: '2026-12-13' }, id =>
+    id === 101 ? [...samples, { ...review, id: 13 }] : samples)
+  assert.deepEqual(fetched, [101, 102, course.id])
+  assert.equal(detail(100).t, '新教师')
+  assert.deepEqual(detail(100).se, ['新学期'])
+  assert.equal(detail(100).rv.length, 2)
+  assert.equal(detail(101).rv.length, 3)
+  assert.deepEqual(detail(103).rv, [])
+  assert.equal(detail(111), undefined)
+  assert(!read('yourtj-index.min').some(c => c.i === 111))
+  assert.deepEqual(await run(next), [])
+})
+
+test('legacy snapshots are reusable and missing or corrupt buckets are repaired', async t => {
+  const { run, dir, read, detail } = fixture(t)
+  const items = [course, { ...course, id: 2 }]
+  await run(items)
+  const file = join(dir, 'yourtj-detail', '1.json')
+  const bucket = read('yourtj-detail/1')
+  delete bucket[course.id].avg
+  writeFileSync(file, JSON.stringify(bucket))
+  writeFileSync(join(dir, 'snapshot.json'), JSON.stringify({ date: '2026-12-01' }))
+  assert.deepEqual(await run(items, { scheduled: true }), [])
+  bucket[course.id].rv[0].by = ''
+  writeFileSync(file, JSON.stringify(bucket))
+  assert.deepEqual(await run(items), [course.id])
+  assert.equal(detail(course.id).rv[0].by, review.author.label)
+  writeFileSync(file, '{')
+  assert.deepEqual(await run(items), [course.id])
+  rmSync(file)
+  assert.deepEqual(await run(items), [course.id])
+})
+
+test('first successful scheduled run of each month refreshes unchanged reviews and retries failures', async t => {
+  const { run, snapshot, detail } = fixture(t)
+  const items = [course, empty]
+  await run(items)
+  const before = snapshot()
+  assert.deepEqual(await run(items, { scheduled: true, date: '2026-12-13' }), [])
+  assert.deepEqual(snapshot(), before)
+  const january = { scheduled: true, date: '2027-01-03' }
+  await assert.rejects(run(items, january, () => [review]), /Review count changed/)
+  assert.deepEqual(snapshot(), before)
+  assert.equal(detail(course.id).rv.length, 2)
+  const edits = [{ ...review, content: '修改后的评价', helpfulCount: 42 }, samples[1]]
+  assert.deepEqual(await run(items, { ...january, date: '2027-01-10' }, () => edits), [course.id])
+  assert.equal(snapshot().lastFullDate, '2027-01-10')
+  assert.equal(detail(course.id).rv[0].a, 42)
+  assert.deepEqual(await run(items, { ...january, date: '2027-01-17' }), [])
+  assert.equal(detail(course.id).rv[0].c, '修改后的评价')
+  assert.deepEqual(await run(items, { full: true, date: '2027-01-18' }), [course.id])
+  assert.equal(snapshot().lastFullDate, '2027-01-18')
+  assert.equal(detail(course.id).rv[0].c, review.content)
 })

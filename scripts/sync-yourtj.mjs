@@ -9,7 +9,9 @@ const root = fileURLToPath(new URL('../public/data/', import.meta.url))
 const target = join(root, 'yourtj')
 const read = file => JSON.parse(readFileSync(file, 'utf8'))
 const save = (file, data) => writeFileSync(file, JSON.stringify(data))
-const cache = process.env.YOURTJ_RESUME_DIR
+const indexName = 'yourtj-index.min.json'
+const today = () => new Date().toISOString().slice(0, 10)
+const rating = c => Math.round((c.ratingAvg ?? 0) * 10) / 10
 let nextRequest = 0
 let pausedUntil = 0
 
@@ -58,6 +60,7 @@ export async function courses(get) {
     for (const item of data.list) {
       assert(Number.isSafeInteger(item.id) && item.id > 0 && item.name && !rows.has(item.id), 'Invalid or repeated course ' + item.id)
       assert(Number.isSafeInteger(item.reviewCount ?? 0) && (item.reviewCount ?? 0) >= 0)
+      assert(Number.isFinite(item.ratingAvg ?? 0), 'Invalid rating for ' + item.id)
       rows.set(item.id, item)
     }
     if (page % 25 === 0) console.log('Courses', rows.size, '/', total)
@@ -95,7 +98,47 @@ export async function reviews(course, get) {
   return [...rows.values()]
 }
 
-export function publish(items, details, dir = target) {
+// Before incremental sync every snapshot was a full download.
+function lastFullDate(dir) {
+  const file = join(dir, 'snapshot.json')
+  if (!existsSync(file)) return null
+  const snapshot = read(file)
+  return snapshot.lastFullDate ?? snapshot.date
+}
+
+function previousReviews(dir) {
+  const index = new Map(read(join(dir, indexName)).map(row => [row.i, row]))
+  const buckets = new Map()
+  return course => {
+    const old = index.get(course.id)
+    if (!old || old.c !== course.reviewCount || old.r !== rating(course)) return
+    const key = Math.floor(course.id / 1000)
+    if (!buckets.has(key)) {
+      const file = join(dir, 'yourtj-detail', key + '.json')
+      try {
+        buckets.set(key, read(file))
+      } catch (err) {
+        if (err.code !== 'ENOENT' && !(err instanceof SyntaxError)) throw err
+        console.warn('Rebuilding missing or invalid bucket', key)
+        buckets.set(key, null)
+      }
+    }
+    const detail = buckets.get(key)?.[course.id]
+    const rv = detail?.rv
+    if (!Array.isArray(rv) || rv.length !== old.c) return
+    if (detail.avg !== undefined && detail.avg !== (course.ratingAvg ?? 0)) return
+    const ids = new Set()
+    for (const r of rv) {
+      if (!Number.isSafeInteger(r?.i) || ids.has(r.i) || !Number.isFinite(r.ca) ||
+          !Number.isFinite(r.r) || !Number.isFinite(r.a) || typeof r.c !== 'string' ||
+          typeof r.by !== 'string' || !r.by) return
+      ids.add(r.i)
+    }
+    return rv
+  }
+}
+
+export function publish(items, details, dir = target, date = today(), lastFull = date) {
   const index = []
   const buckets = new Map()
   for (const c of items) {
@@ -105,23 +148,35 @@ export function publish(items, details, dir = target) {
       n: c.name, o: c.primaryCode ?? '', t: c.teacherName || c.instructors?.join('、') || '',
       d: c.department ?? '', cr: (c.creditX10 ?? 0) / 10
     }
-    index.push({ i: c.id, ...info, r: Math.round((c.ratingAvg ?? 0) * 10) / 10, c: rv.length })
+    index.push({ i: c.id, ...info, r: rating(c), c: rv.length })
     const bucket = Math.floor(c.id / 1000)
     if (!buckets.has(bucket)) buckets.set(bucket, {})
-    buckets.get(bucket)[c.id] = { ...info, se: c.recentTerms ?? [], rv }
+    // Remember the precise average without changing the one-decimal list rating.
+    const avg = rv.length ? (c.ratingAvg ?? 0) : undefined
+    buckets.get(bucket)[c.id] = { ...info, se: c.recentTerms ?? [], avg, rv }
   }
-  const filename = 'yourtj-index.min.json'
-  const old = existsSync(join(dir, filename)) ? read(join(dir, filename)) : []
+  const old = existsSync(join(dir, indexName)) ? read(join(dir, indexName)) : []
   const count = rows => rows.reduce((sum, item) => sum + item.c, 0)
   assert(index.length && index.length >= old.length * 0.9 && count(index) >= count(old) * 0.9, 'Unexpected drop in course or review count')
+  // Do not trigger a Pages deployment just to advance the check date.
+  const files = new Map([
+    [indexName, JSON.stringify(index)],
+    ['yourtj-filter-options.min.json', JSON.stringify({ d: [...new Set(index.map(c => c.d).filter(Boolean))].sort() })]
+  ])
+  for (const [key, bucket] of buckets) files.set(join('yourtj-detail', key + '.json'), JSON.stringify(bucket))
+  if (lastFull === lastFullDate(dir) && [...files].every(([name, body]) => {
+    const file = join(dir, name)
+    return existsSync(file) && readFileSync(file, 'utf8') === body
+  })) {
+    console.log('No snapshot changes')
+    return
+  }
   const stage = mkdtempSync(dir + '-stage-')
   const backup = stage + '-backup'
   try {
     mkdirSync(join(stage, 'yourtj-detail'))
-    save(join(stage, 'snapshot.json'), { source: 'f.yourtj.de', date: new Date().toISOString().slice(0, 10) })
-    save(join(stage, filename), index)
-    save(join(stage, 'yourtj-filter-options.min.json'), { d: [...new Set(index.map(c => c.d).filter(Boolean))].sort() })
-    for (const [key, bucket] of buckets) save(join(stage, 'yourtj-detail', key + '.json'), bucket)
+    save(join(stage, 'snapshot.json'), { source: 'f.yourtj.de', date, lastFullDate: lastFull })
+    for (const [name, body] of files) writeFileSync(join(stage, name), body)
     if (existsSync(dir)) renameSync(dir, backup)
     try {
       renameSync(stage, dir)
@@ -136,6 +191,49 @@ export function publish(items, details, dir = target) {
   console.log('Published', index.length, 'courses and', count(index), 'reviews')
 }
 
+export async function sync({ get = request, dir = target, full = false, scheduled = false, date = today(), cache } = {}) {
+  const lastFull = lastFullDate(dir)
+  // Retry a missed monthly refresh on the next scheduled run. Only a
+  // successfully published snapshot advances the marker.
+  full ||= !lastFull || !existsSync(join(dir, indexName)) ||
+    (scheduled && lastFull.slice(0, 7) !== date.slice(0, 7))
+  console.log(full ? 'Full sync' : 'Incremental sync', 'last full:', lastFull ?? 'none')
+  if (cache) mkdirSync(cache, { recursive: true })
+  // A local, per-run cache allows an interrupted download to resume.
+  async function load(name, fn) {
+    if (!cache) return fn()
+    const file = join(cache, name + '.json')
+    if (existsSync(file)) return read(file)
+    const rows = await fn()
+    save(file, rows)
+    return rows
+  }
+  const items = await load('courses', () => courses(get))
+  const lookup = full ? null : previousReviews(dir)
+  const pending = []
+  const details = new Map()
+  for (const c of items) {
+    if (!c.reviewCount) continue
+    const cached = lookup?.(c)
+    if (cached) details.set(c.id, cached)
+    else pending.push(c)
+  }
+  const reused = details.size
+  console.log(items.length, 'courses;', reused, 'reused,', pending.length, 'to fetch,',
+    items.length - reused - pending.length, 'without reviews')
+  const queue = pending.values()
+  async function worker() {
+    for (const c of queue) {
+      const rv = await load(c.id, () => reviews(c, get))
+      details.set(c.id, rv)
+      const completed = details.size - reused
+      if (completed % 100 === 0) console.log('Reviewed courses', completed, '/', pending.length)
+    }
+  }
+  await Promise.all([worker(), worker()])
+  publish(items, details, dir, date, full ? date : lastFull)
+}
+
 async function main() {
   if (process.argv.includes('--check')) {
     const sample = await request('?page=1&size=10&onlyWithReviews=1')
@@ -146,30 +244,11 @@ async function main() {
     console.log('API check passed for course', item.id, 'and', rows.length, 'reviews')
     return
   }
-  if (cache) mkdirSync(cache, { recursive: true })
-  // A local, per-run cache allows an interrupted initial migration to resume.
-  async function load(name, fn) {
-    if (!cache) return fn()
-    const file = join(cache, name + '.json')
-    if (existsSync(file)) return read(file)
-    const rows = await fn()
-    save(file, rows)
-    return rows
-  }
-  const items = await load('courses', () => courses(request))
-  const pending = items.filter(c => c.reviewCount > 0)
-  console.log(items.length, 'courses,', pending.length, 'with reviews')
-  const details = new Map()
-  const queue = pending.values()
-  async function worker() {
-    for (const c of queue) {
-      const rv = await load(c.id, () => reviews(c, request))
-      details.set(c.id, rv)
-      if (details.size % 100 === 0) console.log('Reviewed courses', details.size, '/', pending.length)
-    }
-  }
-  await Promise.all([worker(), worker()])
-  publish(items, details)
+  await sync({
+    full: process.argv.includes('--full'),
+    scheduled: process.argv.includes('--scheduled'),
+    cache: process.env.YOURTJ_RESUME_DIR
+  })
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

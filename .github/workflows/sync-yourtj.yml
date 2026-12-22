@@ -9,6 +9,10 @@ on:
         description: Check the live course and review APIs without publishing
         type: boolean
         default: false
+      full_sync:
+        description: Refresh all reviews (ignored when check_only is enabled)
+        type: boolean
+        default: false
 
 concurrency:
   group: sync-yourtj
@@ -40,7 +44,13 @@ jobs:
       - name: Sync courses and reviews
         if: ${{ !inputs.check_only }}
         run: |
-          npm run sync:yourtj
+          if [[ "${{ inputs.full_sync }}" == "true" ]]; then
+            npm run sync:yourtj -- --full
+          elif [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
+            npm run sync:yourtj -- --scheduled
+          else
+            npm run sync:yourtj
+          fi
           node --test scripts/catalog.test.mjs
       - name: Commit validated snapshot
         id: commit
