@@ -11,7 +11,8 @@
           <select v-model="selected" aria-label="搜索范围">
             <option v-for="(item,i) in catalog" :key="item.path" :value="i">{{ ['YourTJ', '乌龙茶', '导师'][i] }}</option>
           </select>
-          <input v-model="query" :aria-label="placeholder" :placeholder="placeholder" type="search" />
+          <input v-model="query" :aria-label="placeholder" :placeholder="placeholder" type="search"
+            @input="prepareSearch(catalog[selected], $event.target.value)" />
           <button type="submit" aria-label="搜索"><Pixel name="search"/><span>搜索</span></button>
         </form>
       </div>
@@ -42,6 +43,7 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { catalog } from '../catalog'
+import { prepareSearch } from '../data'
 import Pixel from '../components/Pixel.vue'
 
 const totals = __TOTALS__

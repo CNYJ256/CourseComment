@@ -13,7 +13,8 @@
       <span v-else-if="snapshot">更新于 {{ snapshot }}</span>
     </div>
     <div class="tools">
-      <SearchBar :model-value="query" :placeholder="isMentor ? '搜索导师姓名、学校、院系' : '搜索课程名、教师、课程代码'" @update:model-value="update('q', $event)" />
+      <SearchBar :model-value="query" :placeholder="isMentor ? '搜索导师姓名、学校、院系' : '搜索课程名、教师、课程代码'"
+        @typing="prepareSearch(section, $event)" @update:model-value="update('q', $event)" />
       <label v-if="!isForum">
         {{ isMentor ? '学校' : '分类' }}
         <select :value="category" @change="update(key, $event.target.value)">
@@ -66,7 +67,9 @@
 <script setup>
 import { computed, shallowRef, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { catalog, archive, pageSize, pagesPerFile, listFile, byCredibility } from '../catalog'
+import { pageSize, pagesPerFile } from '../catalog'
+import { getSection, sectionCount, listRequest, json, prepareSearch } from '../data'
+import { searchRows } from '../searchClient'
 import SearchBar from '../components/SearchBar.vue'
 import StarRating from '../components/StarRating.vue'
 import EmptyState from '../components/EmptyState.vue'
@@ -75,53 +78,36 @@ import Pixel from '../components/Pixel.vue'
 const router = useRouter()
 const route = useRoute()
 const legacy = route.name === 'yourtj-archive'
-const sections = [...catalog, archive]
-const section = sections.find(c => c.path === route.path.replace(/\/$/, ''))
-const count = __TOTALS__[sections.indexOf(section)].count
-const snapshot = ref('')
+const section = getSection(route.path)
+const count = sectionCount(section)
+const snapshot = __SNAPSHOT_DATE__
 const isForum = legacy || section.path === '/yourtj'
 const isMentor = section.path === '/mentors'
 const key = isMentor ? 's' : 'g'
 const detail = legacy ? 'yourtj-legacy' : isMentor ? 'mentor-detail' : isForum ? 'yourtj-detail' : 'course-detail'
 const rows = shallowRef([])
 const options = shallowRef({})
-const fuse = shallowRef()
 const loading = ref(true)
 const error = ref(false)
-const fields = isMentor ? ['n', 's', 'd'] : ['n', 't', 'o', 'd', 'g']
 const query = computed(() => String(route.query.q || ''))
-const category = computed(() => isForum ? '' : route.query[key])
-const department = computed(() => route.query.d)
-const needsSearch = computed(() => Boolean(query.value.trim() || category.value || department.value))
-const part = computed(() => {
-  if (needsSearch.value) return section.index
-  const num = Math.min(Math.ceil(count / pageSize), Math.max(1, Math.trunc(route.query.page) || 1))
-  return listFile(section.path, num)
-})
+const request = computed(() => listRequest(section, route.query, count))
+const category = computed(() => request.value.category)
+const department = computed(() => request.value.department)
+const needsSearch = computed(() => request.value.search)
 
-async function json(file) {
-  const response = await fetch(import.meta.env.BASE_URL + 'data/' + file)
-  if (!response.ok) throw new Error('HTTP ' + response.status)
-  return response.json()
-}
-
-const filters = json(section.filters)
-if (isForum && !legacy) json('yourtj/snapshot.json').then(meta => { snapshot.value = meta.date }).catch(() => {})
-
-watch(part, async (file, _, onCleanup) => {
+watch([() => request.value.file, () => request.value.term], async ([file, term], _, onCleanup) => {
   let stale = false
   onCleanup(() => { stale = true })
   loading.value = true
   error.value = false
   try {
-    const search = file === section.index
-    const [data, choices, engine] = await Promise.all([
-      json(file), filters, search ? import('fuse.js') : null
+    const [data, choices] = await Promise.all([
+      json(file).then(rows => term && !stale ? searchRows(rows, isMentor, term) : rows),
+      json(section.filters)
     ])
     if (stale) return
-    rows.value = search ? data.sort(byCredibility) : data
+    rows.value = data
     options.value = choices
-    fuse.value = search ? new engine.default(data, { keys: fields, threshold: 0.35, ignoreLocation: true }) : null
   } catch (err) {
     if (!stale) {
       console.error(err)
@@ -134,14 +120,6 @@ watch(part, async (file, _, onCleanup) => {
 
 const results = computed(() => {
   let items = rows.value
-  const term = query.value.trim()
-  if (term && fuse.value) {
-    const words = term.split(/\s+/)
-    const expression = words.length === 1 ? term : {
-      $and: words.map(word => ({ $or: fields.map(field => ({ [field]: word })) }))
-    }
-    items = fuse.value.search(expression).map(r => r.item)
-  }
   if (category.value) items = items.filter(c => isMentor ? c.s === category.value : c.g?.includes(category.value))
   if (department.value) items = items.filter(c => c.d === department.value)
   return items

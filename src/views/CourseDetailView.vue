@@ -24,13 +24,9 @@
         <h2 class="text-lg font-semibold text-gray-900 mb-4">
           评价 ({{ sortedReviews.length }})
         </h2>
-        <div class="space-y-3">
-          <ReviewCard
-            v-for="review in sortedReviews"
-            :key="review.i"
-            :review="review"
-          />
-        </div>
+        <ReviewList :reviews="sortedReviews" v-slot="{ review }">
+          <ReviewCard :review="review" />
+        </ReviewList>
       </div>
 
       <div v-else class="mt-8">
@@ -41,8 +37,9 @@
 </template>
 
 <script setup>
-import { detailFile } from '../catalog'
-import { ref, computed, onMounted } from 'vue'
+import { useDetail } from '../useDetail'
+import ReviewList from '../components/ReviewList.vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CourseHeader from '../components/CourseHeader.vue'
 import ReviewCard from '../components/ReviewCard.vue'
@@ -51,33 +48,7 @@ import EmptyState from '../components/EmptyState.vue'
 const route = useRoute()
 const router = useRouter()
 
-const courseId = computed(() => Number(route.params.id))
-
-const loading = ref(true)
-const fetchError = ref(false)
-const course = ref(null)
-
-onMounted(async () => {
-  try {
-    if (!Number.isFinite(courseId.value)) {
-      fetchError.value = true
-      return
-    }
-
-    const res = await fetch(`${import.meta.env.BASE_URL}data/${detailFile('/courses', courseId.value)}`)
-    if (!res.ok) {
-      fetchError.value = true
-      return
-    }
-
-    const data = await res.json()
-    course.value = data[courseId.value] ?? null
-  } catch {
-    fetchError.value = true
-  } finally {
-    loading.value = false
-  }
-})
+const { item: course, loading, fetchError } = useDetail(route)
 
 const sortedReviews = computed(() => {
   const rv = course.value?.rv

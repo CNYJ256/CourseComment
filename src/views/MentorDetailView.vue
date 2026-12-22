@@ -67,10 +67,8 @@
         <h2 class="text-lg font-semibold text-gray-900 mb-4">
           评价 ({{ sortedReviews.length }})
         </h2>
-        <div class="space-y-3">
+        <ReviewList :reviews="sortedReviews" v-slot="{ review }">
           <div
-            v-for="(review, idx) in sortedReviews"
-            :key="idx"
             class="bg-white border border-gray-200 rounded-xl p-5"
           >
             <div class="flex items-center gap-2 mb-3">
@@ -81,7 +79,7 @@
               v-html="DOMPurify.sanitize(review.c, { ALLOWED_TAGS: ['br', 'p', 'strong', 'em'] })"
             ></div>
           </div>
-        </div>
+        </ReviewList>
       </div>
 
       <div v-else-if="mentor && !loading" class="mt-8">
@@ -92,9 +90,10 @@
 </template>
 
 <script setup>
-import { detailFile } from '../catalog'
+import { useDetail } from '../useDetail'
+import ReviewList from '../components/ReviewList.vue'
 import DOMPurify from 'dompurify'
-import { ref, computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import StarRating from '../components/StarRating.vue'
 import EmptyState from '../components/EmptyState.vue'
@@ -102,33 +101,7 @@ import EmptyState from '../components/EmptyState.vue'
 const route = useRoute()
 const router = useRouter()
 
-const mentorId = computed(() => Number(route.params.id))
-
-const loading = ref(true)
-const fetchError = ref(false)
-const mentor = ref(null)
-
-onMounted(async () => {
-  try {
-    if (!Number.isFinite(mentorId.value)) {
-      fetchError.value = true
-      return
-    }
-
-    const res = await fetch(`${import.meta.env.BASE_URL}data/${detailFile('/mentors', mentorId.value)}`)
-    if (!res.ok) {
-      fetchError.value = true
-      return
-    }
-
-    const data = await res.json()
-    mentor.value = data[mentorId.value] ?? null
-  } catch {
-    fetchError.value = true
-  } finally {
-    loading.value = false
-  }
-})
+const { item: mentor, loading, fetchError } = useDetail(route)
 
 const avgRating = computed(() => {
   const rv = mentor.value?.rv

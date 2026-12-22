@@ -66,7 +66,7 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'typing'])
 
 const localValue = ref(props.modelValue)
 
@@ -82,6 +82,7 @@ watch(
 
 function onInput(e) {
   localValue.value = e.target.value
+  emit('typing', localValue.value)
   clearTimeout(debounceTimer)
   debounceTimer = setTimeout(() => {
     emit('update:modelValue', localValue.value)

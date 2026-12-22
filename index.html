@@ -6,6 +6,18 @@
     <meta name="description" content="搜索和浏览大学课程评价，查看课程评分、成绩分布和同学的真实评价" />
     <link rel="icon" type="image/svg+xml" href="./cat.svg" />
     <link rel="preload" as="font" href="./fonts/headings.woff2" type="font/woff2" crossorigin />
+    <script>
+      // Only the home route paints the campus background.
+      if (/^#?\/?(?:\?|$)/.test(location.hash)) {
+        const image = document.createElement('link')
+        image.rel = 'preload'
+        image.as = 'image'
+        image.fetchPriority = 'high'
+        image.href = matchMedia('(max-width: 540px)').matches
+          ? './images/campus-mobile.webp' : './images/campus.webp'
+        document.head.append(image)
+      }
+    </script>
     <title>CNYJ的选课</title>
   </head>
   <body>

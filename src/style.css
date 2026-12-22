@@ -152,7 +152,7 @@ dialog a, .prose a { color: #4b49a6; text-decoration: underline }
   .end span { font-size: 15px }
 }
 @media (max-width: 540px) {
-  .hero { background-position: 76% center }
+  .hero { background-image: url('/images/campus-mobile.webp'); background-position: 76% center }
   .hero .wrap { min-height: 272px }
   .hero-copy { justify-content: space-between; padding-top: 50px }
   .hero-copy > p { margin-top: 14px; margin-bottom: auto; font-size: 14px; width: 49% }

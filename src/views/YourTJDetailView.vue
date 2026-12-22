@@ -92,10 +92,8 @@
         <h2 class="text-lg font-semibold text-gray-900 mb-4">
           评价 ({{ sortedReviews.length }})
         </h2>
-        <div class="space-y-3">
+        <ReviewList :reviews="sortedReviews" v-slot="{ review }">
           <div
-            v-for="review in sortedReviews"
-            :key="review.i"
             class="bg-white border border-gray-200 rounded-xl p-5"
           >
             <div class="flex items-center justify-between mb-3">
@@ -120,7 +118,7 @@
               <span>{{ review.a }}</span>
             </div>
           </div>
-        </div>
+        </ReviewList>
       </div>
 
       <div v-else-if="course && !loading" class="mt-8">
@@ -131,8 +129,9 @@
 </template>
 
 <script setup>
-import { detailFile } from '../catalog'
-import { ref, computed, onMounted } from 'vue'
+import { useDetail } from '../useDetail'
+import ReviewList from '../components/ReviewList.vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
@@ -143,11 +142,7 @@ const route = useRoute()
 const router = useRouter()
 
 const legacy = route.name === 'yourtj-legacy'
-const courseId = computed(() => Number(route.params.id))
-
-const loading = ref(true)
-const fetchError = ref(false)
-const course = ref(null)
+const { item: course, loading, fetchError, id: courseId } = useDetail(route)
 
 // ── Markdown rendering ─────────────────────────────────────────────────────
 
@@ -173,30 +168,6 @@ function renderMarkdown(text) {
   // Strip javascript: protocol links
   return clean.replace(/href\s*=\s*"javascript:[^"]*"/gi, 'href="#"')
 }
-
-// ── Data loading ───────────────────────────────────────────────────────────
-
-onMounted(async () => {
-  try {
-    if (!Number.isFinite(courseId.value)) {
-      fetchError.value = true
-      return
-    }
-
-    const res = await fetch(`${import.meta.env.BASE_URL}data/${detailFile(legacy ? '/yourtj/archive' : '/yourtj', courseId.value)}`)
-    if (!res.ok) {
-      fetchError.value = true
-      return
-    }
-
-    const data = await res.json()
-    course.value = data[courseId.value] ?? null
-  } catch {
-    fetchError.value = true
-  } finally {
-    loading.value = false
-  }
-})
 
 // ── Computed ───────────────────────────────────────────────────────────────
 

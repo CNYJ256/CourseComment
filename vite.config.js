@@ -17,6 +17,8 @@ const totals = sections.map(({ items }) => ({
 function createParts(emit) {
   const size = pageSize * pagesPerFile
   for (const { path, index, items } of sections) {
+    // Serve the same stable order for filtering, fuzzy matches and browsing.
+    emit(index, items)
     for (let start = 0; start < items.length; start += size) {
       emit(listFile(path, start / pageSize + 1), items.slice(start, start + size))
     }
@@ -59,5 +61,10 @@ const parts = {
 export default defineConfig({
   base: './',
   plugins: [vue(), parts],
-  define: { __TOTALS__: JSON.stringify(totals) },
+  // StarRating is the only lazy stylesheet (about 300 bytes).
+  build: { cssCodeSplit: false },
+  define: {
+    __TOTALS__: JSON.stringify(totals),
+    __SNAPSHOT_DATE__: JSON.stringify(read('yourtj/snapshot.json').date),
+  },
 })
